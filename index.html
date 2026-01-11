@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIEA Prayer Time</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+
+<style>
+:root{
+  --bg-main:#f5f5f5;
+  --bg-card:#ffffff;
+  --accent:#d4af37;
+  --text:#2b2b2b;
+}
+
+body{
+  background:var(--bg-main);
+  color:var(--text);
+  min-height:100vh;
+}
+
+.hero{
+  background:linear-gradient(135deg,var(--accent),#fde68a);
+}
+
+.box{background:var(--bg-card)}
+.table th{background:#fff7cc}
+
+.countdown-time{
+  font-size:4rem;
+  font-weight:900;
+  color:var(--accent);
+}
+
+/* ======================
+   RESPONSIVE DISPLAY
+====================== */
+
+/* Desktop only */
+.desktop-only{display:block}
+.mobile-only{display:none}
+
+/* Mobile only */
+@media (max-width:768px){
+  .desktop-only{display:none}
+  .mobile-only{display:block}
+
+  .countdown-time{font-size:2.8rem}
+}
+
+/* Mobile prayer cards */
+.prayer-card{margin-bottom:1rem}
+.prayer-card.isha{margin-bottom:2.5rem}
+
+/* ======================
+   SETUP (UNCHANGED)
+====================== */
+.month-btn{margin:4px}
+.month-btn.is-active{background:var(--accent)}
+
+.day-row{
+  display:grid;
+  grid-template-columns:40px repeat(5,1fr);
+  gap:6px;
+  margin-bottom:6px;
+}
+
+@media (max-width:768px){
+  .day-row{
+    grid-template-columns:1fr;
+    background:var(--bg-card);
+    padding:10px;
+    border-radius:10px;
+  }
+}
+
+/* ======================
+   TOAST
+====================== */
+.toast{
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%) translateY(100px);
+  background:var(--accent);
+  padding:12px 24px;
+  border-radius:12px;
+  opacity:0;
+  transition:.3s;
+  z-index:1000;
+}
+.toast.show{
+  opacity:1;
+  transform:translateX(-50%) translateY(0);
+}
+/* ======================
+   SETUP STICKY ACTION BAR
+====================== */
+.setup-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg-card);
+  padding: 12px;
+  margin-top: 16px;
+  border-top: 1px solid #e5e7eb;
+  z-index: 5;
+}
+
+/* MOBILE SPACING FIX (Isha vs Countdown) */
+@media (max-width: 768px) {
+  .is-hidden-desktop .box:last-child {
+    margin-bottom: 24px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<section class="hero is-small">
+  <div class="hero-body has-text-centered">
+    <p class="title is-4">🌙 SIEA Prayer Time</p>
+    <p class="subtitle is-6" id="dateDisplay"></p>
+  </div>
+</section>
+
+<section class="section">
+<div class="container">
+
+<div class="tabs is-boxed is-centered">
+<ul>
+<li class="is-active"><a onclick="switchTab('display')">📺 Display</a></li>
+<li><a onclick="switchTab('settings')">⚙️ Iqamah</a></li>
+<li><a onclick="switchTab('setup')">📅 Setup</a></li>
+</ul>
+</div>
+
+<!-- DISPLAY -->
+<div id="displayTab">
+
+<!-- DESKTOP TABLE -->
+<div class="desktop-only">
+<table class="table is-bordered is-striped is-fullwidth has-text-centered">
+<thead>
+<tr><th></th><th>Fajr</th><th>Dhuhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th></tr>
+</thead>
+<tbody>
+<tr><th>Azan</th>
+<td id="fajrAzan"></td><td id="dhuhrAzan"></td><td id="asrAzan"></td>
+<td id="maghribAzan"></td><td id="ishaAzan"></td></tr>
+<tr><th>Iqamah</th>
+<td id="fajrIqamah"></td><td id="dhuhrIqamah"></td><td id="asrIqamah"></td>
+<td id="maghribIqamah"></td><td id="ishaIqamah"></td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- MOBILE CARDS -->
+<div class="mobile-only">
+  <div class="box prayer-card"><strong>Fajr</strong><br>Azan: <span id="mFajrAzan"></span><br>Iqamah: <span id="mFajrIqamah"></span></div>
+  <div class="box prayer-card"><strong>Dhuhr</strong><br>Azan: <span id="mDhuhrAzan"></span><br>Iqamah: <span id="mDhuhrIqamah"></span></div>
+  <div class="box prayer-card"><strong>Asr</strong><br>Azan: <span id="mAsrAzan"></span><br>Iqamah: <span id="mAsrIqamah"></span></div>
+  <div class="box prayer-card"><strong>Maghrib</strong><br>Azan: <span id="mMaghribAzan"></span><br>Iqamah: <span id="mMaghribIqamah"></span></div>
+  <div class="box prayer-card isha"><strong>Isha</strong><br>Azan: <span id="mIshaAzan"></span><br>Iqamah: <span id="mIshaIqamah"></span></div>
+</div>
+
+<div class="box has-text-centered">
+  <p class="title is-4" id="countdownLabel"></p>
+  <p class="countdown-time" id="countdownTime"></p>
+  <p id="countdownStatus"></p>
+  <p id="currentTime"></p>
+</div>
+
+</div>
+
+<!-- SETTINGS -->
+<div id="settingsTab" class="is-hidden box">
+
+  <p class="title is-5 has-text-centered mb-4">
+    Iqamah Delay (minutes after Azan)
+  </p>
+
+  <div class="columns is-multiline">
+
+    <div class="column is-6">
+      <label class="label">Fajr</label>
+      <input id="fajrDelay" class="input" type="number" value="15">
+    </div>
+
+    <div class="column is-6">
+      <label class="label">Dhuhr</label>
+      <input id="dhuhrDelay" class="input" type="number" value="10">
+    </div>
+
+    <div class="column is-6">
+      <label class="label">Asr</label>
+      <input id="asrDelay" class="input" type="number" value="10">
+    </div>
+
+    <div class="column is-6">
+      <label class="label">Maghrib</label>
+      <input id="maghribDelay" class="input" type="number" value="2">
+    </div>
+
+    <div class="column is-6 is-offset-3">
+      <label class="label">Isha</label>
+      <input id="ishaDelay" class="input" type="number" value="10">
+    </div>
+
+  </div>
+
+  <button class="button is-warning is-fullwidth mt-3" onclick="saveIqamah()">
+    Save Iqamah Times
+  </button>
+
+</div>
+
+
+<!-- SETUP (UNCHANGED) -->
+<!-- SETUP -->
+<div id="setupTab" class="is-hidden box">
+
+  <div class="level mb-3">
+    <div class="level-left">
+      <p class="title is-5">🗓️ Prayer Time Setup</p>
+    </div>
+    <div class="level-right">
+      <button class="button is-light is-small"
+        onclick="resetMonth()">
+        ♻️ Reset Month
+      </button>
+    </div>
+  </div>
+
+  <div id="monthTabs" class="mb-3"></div>
+  <div id="dayInputs"></div>
+
+  <!-- Sticky Save -->
+  <div class="setup-actions">
+    <button class="button is-warning is-fullwidth"
+      onclick="saveSetup()">
+      💾 Save Prayer Times
+    </button>
+  </div>
+
+</div>
+
+
+</div>
+</section>
+
+<div class="toast" id="toast"></div>
+<script>
+/* AUTO THEME */
+document.body.classList.toggle('dark',new Date().getHours()>=19);
+
+/* DEFAULT MONTH DATA */
+const MONTH_DEFAULTS=[
+ {fajr:"06:40",dhuhr:"13:00",asr:"14:30",maghrib:"16:30",isha:"20:00"},
+ {fajr:"06:10",dhuhr:"13:00",asr:"15:00",maghrib:"17:10",isha:"20:00"},
+ {fajr:"05:30",dhuhr:"13:00",asr:"16:00",maghrib:"18:00",isha:"20:30"},
+ {fajr:"04:50",dhuhr:"13:30",asr:"18:00",maghrib:"19:45",isha:"21:30"},
+ {fajr:"03:40",dhuhr:"13:30",asr:"19:00",maghrib:"21:00",isha:"22:30"}
+];
+
+let PRAYER_DATA=JSON.parse(localStorage.getItem("prayerData"))||{};
+let delays={fajr:15,dhuhr:10,asr:10,maghrib:2,isha:10};
+const el=id=>document.getElementById(id);
+
+/* HELPERS */
+const addMin=(t,m)=>{let[d,e]=t.split(':');let x=new Date();x.setHours(d,+e+m);return x.toTimeString().slice(0,5);}
+const parse=t=>{let[d,e]=t.split(':');let x=new Date();x.setHours(d,e,0,0);return x;}
+const todayKey=()=>new Date().toISOString().split('T')[0];
+
+/* DISPLAY */
+function update(){
+ const p=PRAYER_DATA[todayKey()];
+ if(!p) return;
+ const now=new Date();
+ el("dateDisplay").textContent=now.toDateString();
+ el("currentTime").textContent="Current: "+now.toLocaleTimeString();
+
+ ["fajr","dhuhr","asr","maghrib","isha"].forEach(n=>{
+  el(n+"Azan").textContent=p[n];
+  el(n+"Iqamah").textContent=addMin(p[n],delays[n]);
+  el("m"+n.charAt(0).toUpperCase()+n.slice(1)+"Azan").textContent=p[n];
+  el("m"+n.charAt(0).toUpperCase()+n.slice(1)+"Iqamah").textContent=addMin(p[n],delays[n]);
+ });
+
+ updateCountdown(p,now);
+}
+
+/* COUNTDOWN */
+function updateCountdown(p,now){
+ const order=["fajr","dhuhr","asr","maghrib","isha"];
+ let next,label;
+ for(const n of order){
+  const az=parse(p[n]);
+  const iq=new Date(az.getTime()+delays[n]*60000);
+  if(now<az){next=az;label=n+" Azan";break;}
+  if(now<iq){next=iq;label=n+" Iqamah";break;}
+ }
+ if(!next){next=parse(p.fajr);next.setDate(next.getDate()+1);label="Fajr Azan";}
+ const d=Math.max(0,Math.floor((next-now)/1000));
+ el("countdownLabel").textContent=label.toUpperCase();
+ el("countdownTime").textContent=
+  `${String(d/3600|0).padStart(2,0)}:${String(d%3600/60|0).padStart(2,0)}:${String(d%60).padStart(2,0)}`;
+ el("countdownStatus").textContent="in";
+}
+
+/* SETUP */
+const months=["Jan","Feb","Mar","Apr","May"];
+let currentMonth=0;
+
+function renderMonths(){
+ el("monthTabs").innerHTML=months.map((m,i)=>
+ `<button class="button month-btn ${i===currentMonth?'is-active':''}" onclick="selectMonth(${i})">${m}</button>`
+ ).join("");
+}
+function selectMonth(m){currentMonth=m;renderMonths();renderDays();}
+function renderDays(){
+ el("dayInputs").innerHTML="";
+ const y=new Date().getFullYear();
+ const days=new Date(y,currentMonth+1,0).getDate();
+ for(let d=1;d<=days;d++){
+  const k=`${y}-${String(currentMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  if(!PRAYER_DATA[k]) PRAYER_DATA[k]={...MONTH_DEFAULTS[currentMonth]};
+  el("dayInputs").innerHTML+=
+   `<div class="day-row"><b>${d}</b>
+   ${["fajr","dhuhr","asr","maghrib","isha"].map(n=>
+    `<input class="input" value="${PRAYER_DATA[k][n]}" onchange="PRAYER_DATA['${k}']['${n}']=this.value">`
+   ).join("")}</div>`;
+ }
+}
+function saveSetup(){
+ localStorage.setItem("prayerData",JSON.stringify(PRAYER_DATA));
+ showToast("Saved");
+}
+
+/* UI */
+function saveIqamah(){
+ ["fajr","dhuhr","asr","maghrib","isha"].forEach(n=>delays[n]=+el(n+"Delay").value);
+ showToast("Saved");
+}
+function switchTab(t){
+ document.querySelectorAll('.tabs li').forEach(li=>li.classList.remove('is-active'));
+ event.target.closest('li').classList.add('is-active');
+ ["display","settings","setup"].forEach(x=>el(x+"Tab").classList.add("is-hidden"));
+ el(t+"Tab").classList.remove("is-hidden");
+}
+function showToast(m){
+ el("toast").textContent=m;
+ el("toast").classList.add("show");
+ setTimeout(()=>el("toast").classList.remove("show"),2000);
+}
+function resetMonth(){
+  if(!confirm("Reset this month to default prayer times?")) return;
+
+  const y=new Date().getFullYear();
+  const days=new Date(y,currentMonth+1,0).getDate();
+
+  for(let d=1; d<=days; d++){
+    const k=`${y}-${String(currentMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    PRAYER_DATA[k]={...MONTH_DEFAULTS[currentMonth]};
+  }
+
+  renderDays();
+  showToast("Month reset to defaults");
+}
+
+
+/* INIT */
+renderMonths();
+renderDays();
+setInterval(update,1000);
+update();
+</script>
+
+</body>
+</html>
